@@ -1,6 +1,12 @@
 const GEOJSON_URL = "data/russia_89.geojson";
 
 const mapEl = document.getElementById("map");
+const panel = document.getElementById("panel");
+const panelContent = document.getElementById("panel-content");
+const overlay = document.getElementById("overlay");
+const closeBtn = document.getElementById("close-panel");
+
+let activePath = null;
 
 d3.text(GEOJSON_URL).then((text) => {
   try {
@@ -27,10 +33,8 @@ function drawMap(geojson) {
     .attr("viewBox", `0 0 ${width} ${height}`)
     .attr("preserveAspectRatio", "xMidYMid meet");
 
-  // Вот эти две строчки заставляют карту центроваться только по России, 
-  // игнорируя мусор по краям (Аляску, куски Антарктиды и т.д.)
   const projection = d3.geoMercator()
-    .rotate([-105, 0]) // Поворот на центр России
+    .rotate([-105, 0]) 
     .fitExtent([[20, 20], [width - 20, height - 20]], geojson);
 
   const path = d3.geoPath().projection(projection);
@@ -42,78 +46,94 @@ function drawMap(geojson) {
     .attr("class", "region-path")
     .attr("d", path)
     .on("click", function (event, feature) {
-      openRegionPage(feature);
+      selectRegion(feature, this);
     });
 }
 
-function openRegionPage(feature) {
+function selectRegion(feature, pathElement) {
   const name = feature.properties.shapeName || "Неизвестный регион";
   const data = findRegionData(name);
 
-  let htmlContent = `
-    <!DOCTYPE html>
-    <html lang="ru">
-    <head>
-      <meta charset="UTF-8">
-      <meta name="viewport" content="width=device-width, initial-scale=1.0">
-      <title>${escapeHtml(name)}</title>
-      <style>
-        body { font-family: system-ui, -apple-system, sans-serif; background: #0f1115; color: #e8eaed; padding: 2rem; line-height: 1.6; }
-        .container { max-width: 800px; margin: 0 auto; background: #1c2029; padding: 2rem; border-radius: 16px; border: 1px solid #2a2f3a; }
-        h1 { font-size: 2rem; margin-bottom: 0.5rem; }
-        .type { display: inline-block; font-size: 0.8rem; text-transform: uppercase; color: #6ea8fe; background: rgba(110, 168, 254, 0.18); padding: 0.2rem 0.6rem; border-radius: 999px; margin-bottom: 1.5rem; }
-        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 2rem; }
-        .card { background: rgba(255, 255, 255, 0.03); border: 1px solid #2a2f3a; border-radius: 12px; padding: 1rem; }
-        .label { font-size: 0.8rem; color: #9aa0a6; text-transform: uppercase; margin-bottom: 0.3rem; }
-        .value { font-size: 1.2rem; font-weight: 600; }
-        .row { display: flex; justify-content: space-between; border-bottom: 1px solid #2a2f3a; padding: 0.8rem 0; }
-        .row:last-child { border-bottom: none; }
-        .row-label { color: #9aa0a6; }
-        .row-value { text-align: right; font-weight: 500; }
-        .back-btn { display: inline-block; margin-bottom: 1rem; color: #6ea8fe; text-decoration: none; cursor: pointer; }
-        .back-btn:hover { text-decoration: underline; }
-      </style>
-    </head>
-    <body>
-      <div class="container">
-        <a class="back-btn" onclick="window.close()">← Закрыть вкладку</a>
-        <h1>${escapeHtml(name)}</h1>
-  `;
+  if (activePath) activePath.classList.remove("active");
+  pathElement.classList.add("active");
+  activePath = pathElement;
 
+  renderPanel(name, data);
+  openPanel();
+}
+
+function renderPanel(name, data) {
   if (!data) {
-    htmlContent += `
-        <p style="color: #9aa0a6;">Данные по этому региону уточняются.</p>
-      </div>
-    </body>
-    </html>
+    panelContent.innerHTML = `
+      <h2>${escapeHtml(name)}</h2>
+      <p style="color:var(--text-dim);margin-top:1rem">
+        Данные по этому региону уточняются.
+      </p>
     `;
-  } else {
-    const population = data.population ? formatNumber(data.population) + " чел." : "—";
-    const area = data.area ? formatNumber(data.area) + " км²" : "—";
-    const density = data.population && data.area ? (data.population / data.area).toFixed(1) + " чел./км²" : "—";
-    const gdp = data.gdp ? formatNumber(data.gdp) + " млрд ₽" : "—";
-
-    htmlContent += `
-        <span class="type">${escapeHtml(data.type || "Регион")}</span>
-        <div class="grid">
-          <div class="card"><div class="label">Население</div><div class="value">${population}</div></div>
-          <div class="card"><div class="label">Площадь</div><div class="value">${area}</div></div>
-          <div class="card"><div class="label">Плотность</div><div class="value">${density}</div></div>
-          <div class="card"><div class="label">ВРП</div><div class="value">${gdp}</div></div>
-        </div>
-        <div class="row"><span class="row-label">Административный центр</span><span class="row-value">${escapeHtml(data.capital || "—")}</span></div>
-        <div class="row"><span class="row-label">Федеральный округ</span><span class="row-value">${escapeHtml(data.federalDistrict || "—")}</span></div>
-        <div class="row"><span class="row-label">Часовой пояс</span><span class="row-value">${escapeHtml(data.timezone || "—")}</span></div>
-        <div class="row"><span class="row-label">Основной закон</span><span class="row-value">${escapeHtml(data.law || "—")}</span></div>
-      </div>
-    </body>
-    </html>
-    `;
+    return;
   }
 
-  const newTab = window.open();
-  newTab.document.write(htmlContent);
-  newTab.document.close();
+  const population = data.population ? formatNumber(data.population) + " чел." : "—";
+  const area = data.area ? formatNumber(data.area) + " км²" : "—";
+  const density = data.population && data.area
+    ? (data.population / data.area).toFixed(1) + " чел./км²"
+    : "—";
+  const gdp = data.gdp ? formatNumber(data.gdp) + " млрд ₽" : "—";
+
+  panelContent.innerHTML = `
+    <h2>${escapeHtml(name)}</h2>
+    <span class="region-type">${escapeHtml(data.type || "Регион")}</span>
+
+    <div class="stat-grid">
+      <div class="stat-card">
+        <div class="label">Население</div>
+        <div class="value">${population}</div>
+      </div>
+      <div class="stat-card">
+        <div class="label">Площадь</div>
+        <div class="value">${area}</div>
+      </div>
+      <div class="stat-card">
+        <div class="label">Плотность</div>
+        <div class="value">${density}</div>
+      </div>
+      <div class="stat-card">
+        <div class="label">ВРП</div>
+        <div class="value">${gdp}</div>
+      </div>
+    </div>
+
+    <div class="info-row">
+      <span class="info-label">Административный центр</span>
+      <span class="info-value">${escapeHtml(data.capital || "—")}</span>
+    </div>
+    <div class="info-row">
+      <span class="info-label">Федеральный округ</span>
+      <span class="info-value">${escapeHtml(data.federalDistrict || "—")}</span>
+    </div>
+    <div class="info-row">
+      <span class="info-label">Часовой пояс</span>
+      <span class="info-value">${escapeHtml(data.timezone || "—")}</span>
+    </div>
+    <div class="info-row">
+      <span class="info-label">Основной закон</span>
+      <span class="info-value">${escapeHtml(data.law || "—")}</span>
+    </div>
+  `;
+}
+
+function openPanel() {
+  panel.classList.remove("hidden");
+  overlay.classList.remove("hidden");
+}
+
+function closePanel() {
+  panel.classList.add("hidden");
+  overlay.classList.add("hidden");
+  if (activePath) {
+    activePath.classList.remove("active");
+    activePath = null;
+  }
 }
 
 function findRegionData(name) {
@@ -142,3 +162,10 @@ function formatNumber(n) {
 function escapeHtml(str) {
   return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }
+
+closeBtn.addEventListener("click", closePanel);
+overlay.addEventListener("click", closePanel);
+
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") closePanel();
+});
