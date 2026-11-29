@@ -107,64 +107,36 @@ function renderPanel(name, data) {
   if (!data) {
     panelContent.innerHTML = `
       <h2>${escapeHtml(name)}</h2>
-      <p style="color:var(--text-dim);margin-top:1rem">
-        Данные по этому региону уточняются.
-      </p>
+      <p style="color:var(--text-dim);margin-top:1rem">Данные по этому региону уточняются.</p>
     `;
     return;
   }
 
   const population = data.population ? formatNumber(data.population) + " чел." : "—";
   const area = data.area ? formatNumber(data.area) + " км²" : "—";
-  const density = data.population && data.area
-    ? (data.population / data.area).toFixed(1) + " чел./км²"
-    : "—";
+  const density = data.population && data.area ? (data.population / data.area).toFixed(1) + " чел./км²" : "—";
   const gdp = data.gdp ? formatNumber(data.gdp) + " млрд ₽" : "—";
   const languages = data.languages || "—";
+  
+  // Вот здесь мы жестко прописали Конституцию РФ
+  const lawDisplay = "Конституция РФ, " + escapeHtml(data.law || "—");
 
   panelContent.innerHTML = `
     <h2>${escapeHtml(name)}</h2>
     <span class="region-type">${escapeHtml(data.type || "Регион")}</span>
 
     <div class="stat-grid">
-      <div class="stat-card">
-        <div class="label">Население</div>
-        <div class="value">${population}</div>
-      </div>
-      <div class="stat-card">
-        <div class="label">Площадь</div>
-        <div class="value">${area}</div>
-      </div>
-      <div class="stat-card">
-        <div class="label">Плотность</div>
-        <div class="value">${density}</div>
-      </div>
-      <div class="stat-card">
-        <div class="label">ВРП</div>
-        <div class="value">${gdp}</div>
-      </div>
+      <div class="stat-card"><div class="label">Население</div><div class="value">${population}</div></div>
+      <div class="stat-card"><div class="label">Площадь</div><div class="value">${area}</div></div>
+      <div class="stat-card"><div class="label">Плотность</div><div class="value">${density}</div></div>
+      <div class="stat-card"><div class="label">ВРП</div><div class="value">${gdp}</div></div>
     </div>
 
-    <div class="info-row">
-      <span class="info-label">Административный центр</span>
-      <span class="info-value">${escapeHtml(data.capital || "—")}</span>
-    </div>
-    <div class="info-row">
-      <span class="info-label">Федеральный округ</span>
-      <span class="info-value">${escapeHtml(data.federalDistrict || "—")}</span>
-    </div>
-    <div class="info-row">
-      <span class="info-label">Часовой пояс</span>
-      <span class="info-value">${escapeHtml(data.timezone || "—")}</span>
-    </div>
-    <div class="info-row">
-      <span class="info-label">Основной закон</span>
-      <span class="info-value">${escapeHtml(data.law || "—")}</span>
-    </div>
-    <div class="info-row">
-      <span class="info-label">Языки</span>
-      <span class="info-value">${escapeHtml(languages)}</span>
-    </div>
+    <div class="info-row"><span class="info-label">Административный центр</span><span class="info-value">${escapeHtml(data.capital || "—")}</span></div>
+    <div class="info-row"><span class="info-label">Федеральный округ</span><span class="info-value">${escapeHtml(data.federalDistrict || "—")}</span></div>
+    <div class="info-row"><span class="info-label">Часовой пояс</span><span class="info-value">${escapeHtml(data.timezone || "—")}</span></div>
+    <div class="info-row"><span class="info-label">Основной закон</span><span class="info-value">${lawDisplay}</span></div>
+    <div class="info-row"><span class="info-label">Языки</span><span class="info-value">${languages}</span></div>
   `;
 }
 
@@ -184,14 +156,11 @@ function closePanel() {
 
 function findRegionData(name) {
   if (REGION_DATA[name]) return REGION_DATA[name];
-
   const normalized = name.toLowerCase().replace(/[—–]/g, "-").replace(/\s+/g, " ").trim();
-
   for (const key of Object.keys(REGION_DATA)) {
     const keyNorm = key.toLowerCase().replace(/[—–]/g, "-").replace(/\s+/g, " ").trim();
     if (keyNorm === normalized) return REGION_DATA[key];
   }
-
   for (const key of Object.keys(REGION_DATA)) {
     const keyNorm = key.toLowerCase().replace(/[—–]/g, "-");
     if (keyNorm.includes(normalized) || normalized.includes(keyNorm)) {
@@ -211,7 +180,6 @@ function escapeHtml(str) {
 
 closeBtn.addEventListener("click", closePanel);
 overlay.addEventListener("click", closePanel);
-
 document.addEventListener("keydown", (e) => {
   if (e.key === "Escape") closePanel();
 });
