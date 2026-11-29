@@ -1,4 +1,4 @@
-const GEOJSON_URL = "data/russia_map.geojson";
+const GEOJSON_URL = "data/russia_89.geojson";
 
 const mapEl = document.getElementById("map");
 
