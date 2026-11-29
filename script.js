@@ -27,7 +27,12 @@ function drawMap(geojson) {
     .attr("viewBox", `0 0 ${width} ${height}`)
     .attr("preserveAspectRatio", "xMidYMid meet");
 
-  const projection = d3.geoMercator().fitSize([width, height], geojson);
+  // Вот эти две строчки заставляют карту центроваться только по России, 
+  // игнорируя мусор по краям (Аляску, куски Антарктиды и т.д.)
+  const projection = d3.geoMercator()
+    .rotate([-105, 0]) // Поворот на центр России
+    .fitExtent([[20, 20], [width - 20, height - 20]], geojson);
+
   const path = d3.geoPath().projection(projection);
 
   svg
