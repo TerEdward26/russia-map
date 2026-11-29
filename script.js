@@ -118,13 +118,8 @@ function renderPanel(name, data) {
   const gdp = data.gdp ? formatNumber(data.gdp) + " млрд ₽" : "—";
   const languages = data.languages || "—";
   
-  // Логика для основного закона
-  let lawText = "";
-  if (data.type === "Республика") {
-    lawText = "Конституция РФ и " + (data.law || "Конституция");
-  } else {
-    lawText = "Конституция РФ и " + (data.law || "Устав " + name);
-  }
+  // ТУТ МЫ ЖЕСТКО ПИШЕМ ВСЕГДА ОДИН И ТОТ ЖЕ ТЕКСТ ДЛЯ ВСЕХ
+  const lawText = "Конституция РФ и Устав " + escapeHtml(name);
 
   panelContent.innerHTML = `
     <h2>${escapeHtml(name)}</h2>
@@ -140,7 +135,7 @@ function renderPanel(name, data) {
     <div class="info-row"><span class="info-label">Административный центр</span><span class="info-value">${escapeHtml(data.capital || "—")}</span></div>
     <div class="info-row"><span class="info-label">Федеральный округ</span><span class="info-value">${escapeHtml(data.federalDistrict || "—")}</span></div>
     <div class="info-row"><span class="info-label">Часовой пояс</span><span class="info-value">${escapeHtml(data.timezone || "—")}</span></div>
-    <div class="info-row"><span class="info-label">Основной закон</span><span class="info-value">${escapeHtml(lawText)}</span></div>
+    <div class="info-row"><span class="info-label">Основной закон</span><span class="info-value">${lawText}</span></div>
     <div class="info-row"><span class="info-label">Языки</span><span class="info-value">${languages}</span></div>
   `;
 }
