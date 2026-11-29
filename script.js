@@ -11,7 +11,7 @@ d3.text(GEOJSON_URL).then((text) => {
     console.error(e);
   }
 }).catch((err) => {
-  mapEl.innerHTML = '<p style="padding:2rem;color:#9aa0a6">Не удалось загрузить карту. Проверьте подключение к интернету.</p>';
+  mapEl.innerHTML = '<p style="padding:2rem;color:#9aa0a6">Не удалось загрузить карту. Проверьте, что файл russia_89.geojson лежит в папке data.</p>';
   console.error(err);
 });
 
@@ -22,6 +22,8 @@ function drawMap(geojson) {
   const svg = d3
     .select("#map")
     .append("svg")
+    .attr("width", "100%")
+    .attr("height", "100%")
     .attr("viewBox", `0 0 ${width} ${height}`)
     .attr("preserveAspectRatio", "xMidYMid meet");
 
@@ -39,12 +41,10 @@ function drawMap(geojson) {
     });
 }
 
-// Функция создания новой вкладки
 function openRegionPage(feature) {
   const name = feature.properties.shapeName || "Неизвестный регион";
   const data = findRegionData(name);
 
-  // Собираем HTML для новой страницы
   let htmlContent = `
     <!DOCTYPE html>
     <html lang="ru">
@@ -106,7 +106,6 @@ function openRegionPage(feature) {
     `;
   }
 
-  // Открываем новую вкладку и пишем туда HTML
   const newTab = window.open();
   newTab.document.write(htmlContent);
   newTab.document.close();
